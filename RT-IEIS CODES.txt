@@ -1,0 +1,83 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
+
+# Set aesthetic style for Journal Quality
+plt.style.use('seaborn-v0_8-whitegrid')
+sns.set_context("paper", font_scale=1.2)
+
+# --- DATASET 1: Multi-modal Data Stream (Table 1) ---
+data_stream = {
+    'Day': [40, 41, 42, 43, 44, 45],
+    'Turbidity_NTU': [4.2, 4.8, 12.5, 18.9, 15.2, 10.1],
+    'Temp_C': [29.5, 30.1, 28.2, 27.8, 28.0, 29.2],
+    'Rainfall_mm': [1.2, 0.5, 45.0, 32.0, 12.0, 2.0],
+    'SMS_Reports': [2, 3, 5, 14, 28, 42],
+    'Mobility_Index': [0.88, 0.91, 0.85, 0.76, 0.70, 0.65],
+    'Clinical_Cases': [0, 0, 1, 3, 12, 25]
+}
+df_stream = pd.DataFrame(data_stream)
+
+# --- DATASET 2: Power Analysis (Table 5) ---
+power_data = {
+    'Mode': ['Continuous Transmit', 'RT-IEIS Active (Edge)', 'RT-IEIS Sleep'],
+    'Current_mA': [120, 45, 0.05],
+    'Battery_Life_Days': [0.34, 7.2, 833.3] # 0.34 days = 8.3 hours
+}
+df_power = pd.DataFrame(power_data)
+
+# --- FIGURE 1: Multi-modal Correlation (Environmental vs Clinical) ---
+fig, ax1 = plt.subplots(figsize=(10, 6))
+
+# Plot Rainfall and Turbidity
+ax1.set_xlabel('Time (Day)')
+ax1.set_ylabel('Environmental Factors', color='tab:blue')
+ax1.bar(df_stream['Day'], df_stream['Rainfall_mm'], alpha=0.3, label='Rainfall (mm)', color='blue')
+ax1.plot(df_stream['Day'], df_stream['Turbidity_NTU'], marker='o', label='Turbidity (NTU)', color='tab:blue', linewidth=2)
+ax1.tick_params(axis='y', labelcolor='tab:blue')
+
+# Create a second y-axis for Clinical Cases
+ax2 = ax1.twinx()
+ax2.set_ylabel('Ground Truth (Clinical Cases)', color='tab:red', fontsize=13, fontweight='bold')
+ax2.plot(df_stream['Day'], df_stream['Clinical_Cases'], marker='s', markersize=8, 
+         label='Clinical Cases', color='tab:red', linewidth=3, linestyle='--')
+ax2.tick_params(axis='y', labelcolor='tab:red')
+
+# Annotate Outbreak
+ax2.annotate('Outbreak Onset', xy=(44, 12), xytext=(42, 18),
+             arrowprops=dict(facecolor='black', shrink=0.05, width=1))
+
+plt.title('Figure 1: Multi-modal Data Correlation and Outbreak Detection')
+fig.tight_layout()
+plt.savefig('environmental_vs_clinical.png', dpi=300)
+plt.show()
+
+# --- FIGURE 2: Power Efficiency Comparison ---
+plt.figure(figsize=(8, 5))
+# Use log scale for Y because the difference between 0.05 and 120 is massive
+colors = ['#ff9999','#66b3ff','#99ff99']
+sns.barplot(x='Mode', y='Current_mA', data=df_power, palette='viridis')
+
+plt.yscale('log') # Log scale to show the magnitude of improvement
+plt.ylabel('Current Draw (mA) - Log Scale')
+plt.title('Figure 2: Power Consumption Profile (ESP32 Nodes)')
+for i, val in enumerate(df_power['Current_mA']):
+    plt.text(i, val, f'{val} mA', ha='center', va='bottom', fontweight='bold')
+
+plt.tight_layout()
+plt.savefig('power_consumption_analysis.png', dpi=300)
+plt.show()
+
+# --- ANALYSIS CODE: Battery Life Calculation Algorithm ---
+def calculate_battery_life(capacity_mah, current_ma):
+    """Calculates theoretical battery life in days."""
+    hours = capacity_mah / current_ma
+    days = hours / 24
+    return days
+
+print("--- SYSTEM ANALYSIS REPORT ---")
+capacity = 1000 # 1000mAh
+for index, row in df_power.iterrows():
+    life = calculate_battery_life(capacity, row['Current_mA'])
+    print(f"Mode: {row['Mode']:<25} | Battery Life: {life:.2f} Days")
